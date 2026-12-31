@@ -1,0 +1,9 @@
+{
+  "name": "example_bot",
+  "title": "Пример бота",
+  "kind": "bot",
+  "entry": "main.py",
+  "status": "extra",
+  "enabled": false,
+  "description": "Скопируй через python3 main.py new <имя> --kind bot. Без BOT_TOKEN — демо-режим."
+}
