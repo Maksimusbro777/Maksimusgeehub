@@ -1,0 +1,9 @@
+{
+  "name": "lang_bot",
+  "title": "LangBot Learn",
+  "kind": "bot",
+  "entry": "bot.py",
+  "status": "main",
+  "enabled": true,
+  "description": "Telegram-бот изучения языков программирования: уроки, тесты, ИИ, новости, WebApp"
+}
