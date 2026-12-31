@@ -1,0 +1,30 @@
+{
+  "openrouter": {
+    "role": "main",
+    "enabled": true,
+    "mode": "auto",
+    "model": "meta-llama/llama-3.3-70b-instruct",
+    "fallback": "meta-llama/llama-3.3-70b-instruct"
+  },
+  "groq": {
+    "role": "secondary",
+    "enabled": true,
+    "mode": "auto",
+    "model": "llama-3.3-70b-versatile",
+    "fallback": "llama-3.3-70b-versatile"
+  },
+  "gemini": {
+    "role": "secondary",
+    "enabled": true,
+    "mode": "auto",
+    "model": "gemini-2.0-flash",
+    "fallback": "gemini-2.0-flash"
+  },
+  "deepseek": {
+    "role": "secondary",
+    "enabled": true,
+    "mode": "auto",
+    "model": "deepseek-chat",
+    "fallback": "deepseek-chat"
+  }
+}
