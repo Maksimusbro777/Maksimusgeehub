@@ -1,0 +1,22 @@
+# Секреты
+keys.env
+keys.env.*
+.env
+.env.*
+!keys.env.example
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Временные файлы
+tts_temp/
+*.mp3
+*.log
+
+# Локальные настройки
+.DS_Store
+config.local.py
