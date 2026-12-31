@@ -1,0 +1,9 @@
+{
+  "name": "function_template",
+  "title": "Шаблон библиотеки функций",
+  "kind": "function",
+  "entry": "helpers.py",
+  "status": "extra",
+  "enabled": false,
+  "description": "Скопируй через python3 main.py new <имя> --kind function. Использование: from functions.<имя> import ..."
+}
