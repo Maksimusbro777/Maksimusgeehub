@@ -1,0 +1,9 @@
+{
+  "name": "module_template",
+  "title": "Шаблон модуля",
+  "kind": "bot",
+  "entry": "main.py",
+  "status": "extra",
+  "enabled": false,
+  "description": "Скопируй папку в bots/<имя>/ или programs/<имя>/, переименуй name и поставь enabled=true"
+}
