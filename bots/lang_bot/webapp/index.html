@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8ecf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+<title>LangBot Learn</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%230071e3'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* ============ Liquid Glass tokens ============ */
+  :root{
+    --glass: rgba(255,255,255,.55);
+    --glass-strong: rgba(255,255,255,.74);
+    --stroke: rgba(255,255,255,.65);
+    --ink: #1c1c1e;
+    --ink2: rgba(28,28,30,.62);
+    --blue: #0071e3;
+    --green: #30d158;
+    --orange: #ff9500;
+    --red: #ff3b30;
+    --gold1: #ffd60a; --gold2: #ff9f0a;
+    --spring: cubic-bezier(.32,1.4,.36,1);
+    --ease: cubic-bezier(.25,.8,.25,1);
+    --shadow: 0 8px 32px rgba(31,38,135,.12), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(255,255,255,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --glass: rgba(44,44,46,.55); --glass-strong: rgba(58,58,60,.74);
+      --stroke: rgba(255,255,255,.18); --ink:#f5f5f7; --ink2: rgba(235,235,245,.62);
+      --shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0 auto; max-width:640px; padding:18px 16px 118px; position:relative;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    color:var(--ink); background:#e8ecf7; overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-color-scheme: dark){ body{background:#0b0d14} }
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms!important; transition-duration:.01ms!important} }
+
+  .aurora{position:fixed; inset:0; z-index:-2; overflow:hidden;
+    background:linear-gradient(160deg,#a8c8ff 0%,#e6d9ff 35%,#ffd7e8 65%,#c9f2e4 100%)}
+  @media (prefers-color-scheme: dark){
+    .aurora{background:linear-gradient(160deg,#131a33 0%,#241639 40%,#3a1030 75%,#0d2b26 100%)}}
+  .blob{position:absolute; border-radius:50%; filter:blur(52px); opacity:.75; will-change:transform}
+  .b1{width:340px;height:340px;background:#7db4ff;top:-110px;left:-80px;animation:drift1 16s ease-in-out infinite alternate}
+  .b2{width:290px;height:290px;background:#f0a6d8;top:32%;right:-120px;animation:drift2 19s ease-in-out infinite alternate}
+  .b3{width:260px;height:260px;background:#7ee8c7;bottom:-90px;left:16%;animation:drift1 14s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{to{transform:translate(70px,60px) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-60px,80px) scale(.88)}}
+
+  .glass{
+    position:relative; border-radius:28px; background:var(--glass);
+    -webkit-backdrop-filter:blur(26px) saturate(190%); backdrop-filter:blur(26px) saturate(190%);
+    border:1px solid var(--stroke); box-shadow:var(--shadow);
+  }
+  .glass::before{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,255,255,.5), rgba(255,255,255,0) 42%);
+  }
+  svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .ic-chip{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;
+    background:linear-gradient(145deg,#5e9bff,#7d5cff);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 5px 12px rgba(90,110,255,.3)}
+  .ic-chip svg{width:19px;height:19px}
+  .sect{display:flex; align-items:center; gap:10px; margin:4px 0 12px}
+  .sect h2{margin:0}
+
+  h1{font-size:30px; letter-spacing:-.02em; margin:2px 0 2px; font-weight:800}
+  h2{font-size:19px; letter-spacing:-.01em; margin:0 0 10px; font-weight:700}
+  .sub{color:var(--ink2); font-size:14px; line-height:1.45}
+  .mono{font-family:ui-monospace, "SF Mono", Menlo, monospace}
+  .screen{display:none}
+  .screen.active{display:block; animation:in .5s var(--spring)}
+  @keyframes in{from{opacity:0; transform:translateY(18px) scale(.985)} to{opacity:1; transform:none}}
+  .up{animation:up .55s var(--spring) both}
+  .up:nth-child(2){animation-delay:.05s}.up:nth-child(3){animation-delay:.1s}
+  .up:nth-child(4){animation-delay:.15s}.up:nth-child(5){animation-delay:.2s}
+  @keyframes up{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+
+  .head{display:flex; align-items:center; gap:12px; padding:14px 16px; margin-bottom:14px}
+  .avatar{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px; flex:none;
+    background:linear-gradient(145deg,#5e9bff,#7d5cff); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 6px 16px rgba(80,100,255,.35)}
+  .head .who{min-width:0}
+  .head .sub{font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .pill{margin-left:auto; display:flex; align-items:center; gap:6px; padding:8px 13px; border-radius:999px; flex:none;
+    background:var(--glass-strong); border:1px solid var(--stroke); font-weight:700; font-size:14px;
+    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px)}
+  .pill svg{color:var(--orange)}
+  .pill.prem svg{color:var(--gold2)}
+
+  .ring-wrap{display:flex; gap:16px; align-items:center; padding:18px; margin-bottom:14px}
+  .ring{position:relative; width:104px; height:104px; flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{stroke:rgba(127,127,140,.22)}
+  .ring .val{stroke:url(#grad); stroke-linecap:round; transition:stroke-dashoffset 1s var(--spring)}
+  .ring b{position:absolute; inset:0; display:grid; place-items:center; font-size:20px}
+  .stats{display:flex; gap:10px; margin-top:8px; flex-wrap:wrap}
+  .chip{padding:7px 12px; border-radius:999px; background:var(--glass-strong); border:1px solid var(--stroke);
+    font-size:13px; font-weight:600; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    display:inline-flex; align-items:center; gap:6px}
+  .chip svg{width:15px;height:15px}
+
+  .hero{border-radius:28px; overflow:hidden; margin-bottom:14px; border:1px solid var(--stroke);
+    box-shadow:0 14px 36px rgba(40,60,140,.25)}
+  .hero img{width:100%; height:190px; object-fit:cover; display:block; animation:zoom 10s ease-in-out infinite alternate}
+  @keyframes zoom{from{transform:scale(1)} to{transform:scale(1.08)}}
+
+  /* быстрые действия */
+  .tiles{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px}
+  .tile{padding:16px 10px 13px; display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer;
+    font:700 13.5px inherit; color:var(--ink); transition:transform .35s var(--spring)}
+  .tile:active{transform:scale(.95)}
+  .tile .ic-chip{width:44px;height:44px;border-radius:16px}
+  .tile .ic-chip svg{width:23px;height:23px}
+  .tile.ai .ic-chip{background:linear-gradient(145deg,#bf5af2,#7d5cff)}
+  .tile.code .ic-chip{background:linear-gradient(145deg,#30d158,#0a9e58)}
+  .tile.news .ic-chip{background:linear-gradient(145deg,#ff9f0a,#ff6a00)}
+
+  /* Premium карточка с анимированной рамкой */
+  .prem-card{padding:18px; margin-bottom:16px; overflow:hidden}
+  .prem-card::after{content:""; position:absolute; inset:-2px; border-radius:30px; padding:2px; z-index:-1;
+    background:conic-gradient(from var(--a,0deg), var(--gold1), var(--gold2), #bf5af2, var(--gold1));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude; animation:spin 5s linear infinite}
+  @property --a{syntax:'<angle>'; initial-value:0deg; inherits:false}
+  @keyframes spin{to{--a:360deg}}
+  .prem-card .row{display:flex; align-items:center; gap:12px}
+  .prem-card .star{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:#fff;flex:none;
+    background:linear-gradient(145deg,var(--gold1),var(--gold2));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 6px 16px rgba(255,170,0,.4)}
+  .prem-card ul{margin:10px 0 14px; padding:0; list-style:none; display:grid; gap:6px}
+  .prem-card li{display:flex; align-items:center; gap:8px; font-size:14px}
+  .prem-card li svg{width:17px;height:17px;color:var(--green)}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .lang-card{padding:16px; cursor:pointer; transition:transform .35s var(--spring)}
+  .lang-card:active{transform:scale(.96)}
+  .squircle{width:56px;height:56px;border-radius:30%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75), inset 0 -8px 14px rgba(0,0,0,.12), 0 8px 18px rgba(0,0,0,.18);
+    margin-bottom:12px; position:relative; overflow:hidden}
+  .squircle::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.45), transparent 55%)}
+  .lang-card h3{margin:0 0 3px; font-size:17px}
+  .bar{height:8px; border-radius:99px; background:rgba(127,127,140,.25); overflow:hidden; margin-top:10px}
+  .bar i{display:block; height:100%; width:0; border-radius:99px; transition:width .9s var(--spring)}
+  .skel{height:170px; border-radius:28px; background:linear-gradient(100deg, var(--glass) 40%, var(--glass-strong) 50%, var(--glass) 60%);
+    background-size:200% 100%; animation:shim 1.2s infinite}
+  @keyframes shim{to{background-position:-200% 0}}
+
+  .btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:15px;
+    border-radius:20px; border:1px solid var(--stroke); background:var(--glass-strong); color:var(--ink);
+    font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;
+    -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
+    box-shadow:var(--shadow); transition:transform .3s var(--spring)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(145deg,#0a84ff,#0060df); color:#fff; border-color:rgba(255,255,255,.4)}
+  .btn.green{background:linear-gradient(145deg,#34c759,#248a3d); color:#fff; border-color:rgba(255,255,255,.4)}
+  .btn.gold{background:linear-gradient(145deg,var(--gold1),var(--gold2)); color:#4d3000; border-color:rgba(255,255,255,.5)}
+  .btn svg{width:20px;height:20px}
+
+  .lesson{display:flex; gap:13px; align-items:center; width:100%; text-align:left; padding:13px 15px; margin-bottom:10px;
+    cursor:pointer; font-family:inherit; color:var(--ink)}
+  .lesson img{width:64px;height:44px;object-fit:cover;border-radius:12px;flex:none}
+  .lesson .n{font-size:12px;color:var(--ink2);font-weight:700;letter-spacing:.04em}
+  .lesson h4{margin:2px 0 0;font-size:16px}
+  .done-badge{margin-left:auto;color:var(--green);display:none}
+  .lesson.done .done-badge{display:block}
+  .lock-badge{color:var(--gold2); display:none; margin-left:auto}
+  .lesson.locked .lock-badge{display:block}
+  .lesson.locked.done .lock-badge{display:none}
+
+  .sheet-bg{position:fixed; inset:0; background:rgba(20,20,40,.32); z-index:40; opacity:0; pointer-events:none; transition:opacity .3s}
+  .sheet-bg.on{opacity:1; pointer-events:auto}
+  .sheet{position:fixed; left:50%; transform:translate(-50%,105%); bottom:0; width:min(640px,100%);
+    max-height:90vh; overflow:auto; z-index:41; border-radius:32px 32px 0 0; padding:14px 18px 30px;
+    transition:transform .55s var(--spring)}
+  .sheet.on{transform:translate(-50%,0)}
+  .grab{width:42px;height:5px;border-radius:99px;background:rgba(127,127,140,.45);margin:0 auto 14px}
+  .sheet img.cover{width:100%;height:180px;object-fit:cover;border-radius:22px;margin-bottom:14px}
+  pre{background:rgba(24,24,32,.92); color:#e8f5e9; padding:14px 16px; border-radius:16px; overflow:auto;
+    font:13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; white-space:pre}
+  pre.blurred{filter:blur(7px); pointer-events:none; user-select:none}
+  .opt{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:14px 16px; margin-top:10px;
+    border-radius:18px; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; color:var(--ink)}
+  .opt.right{background:rgba(48,209,88,.3)!important; border-color:var(--green)!important}
+  .opt.wrong{background:rgba(255,59,48,.28)!important; border-color:var(--red)!important}
+  .why{margin-top:12px; padding:12px 14px; border-radius:16px; background:var(--glass-strong); font-size:14px; line-height:1.5}
+  .result{white-space:pre-wrap; margin-top:12px; padding:14px 16px; border-radius:18px; background:var(--glass-strong);
+    border:1px solid var(--stroke); font-size:14.5px; line-height:1.55; word-break:break-word}
+  .result:empty{display:none}
+
+  /* чат ИИ в шите */
+  .chat{display:flex; flex-direction:column; gap:10px; margin:6px 0 12px}
+  .bubble{max-width:88%; padding:12px 15px; border-radius:20px; font-size:15px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
+  .bubble.user{align-self:flex-end; background:linear-gradient(145deg,#0a84ff,#0060df); color:#fff; border-bottom-right-radius:6px}
+  .bubble.bot{align-self:flex-start; background:var(--glass-strong); border:1px solid var(--stroke); border-bottom-left-radius:6px}
+  .bubble .foot{display:block; margin-top:8px; font-size:12px; color:var(--ink2); font-weight:600}
+  .bubble.think{color:var(--ink2)}
+  .chat-row{display:flex; gap:10px; align-items:flex-end}
+  .chat-row textarea{flex:1}
+  .send-btn{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;border:0;cursor:pointer;
+    background:linear-gradient(145deg,#0a84ff,#0060df); box-shadow:0 6px 16px rgba(0,100,230,.35); transition:transform .3s var(--spring)}
+  .send-btn:active{transform:scale(.9)}
+
+  .news-chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+  .news-chips button{padding:9px 15px; border-radius:999px; border:1px solid var(--stroke); background:var(--glass-strong);
+    color:var(--ink); font:700 13.5px inherit; cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+  .news-chips button.on{background:linear-gradient(145deg,#0a84ff,#0060df); color:#fff}
+  .news-chips button svg{width:15px;height:15px}
+  .news-list{font-size:15px; line-height:1.6}
+  .news-list a{color:var(--blue)}
+
+  label{display:block; font-size:13px; font-weight:700; color:var(--ink2); margin:14px 0 6px}
+  input, select, textarea{width:100%; padding:13px 15px; border-radius:16px; border:1px solid var(--stroke);
+    background:var(--glass-strong); color:var(--ink); font:15px inherit; outline:none;
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px)}
+  textarea{min-height:76px; resize:vertical}
+  input:focus, textarea:focus, select:focus{border-color:var(--blue)}
+  .idrow{display:flex; align-items:center; gap:10px; padding:11px 2px; border-bottom:1px solid var(--stroke); font-size:14.5px}
+  .idrow svg{width:18px;height:18px;color:var(--ink2)}
+  .idrow b{margin-left:auto}
+  .idrow:last-child{border-bottom:0}
+
+  .tabbar{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom));
+    display:flex; gap:4px; padding:8px; border-radius:999px; z-index:30; width:min(430px, calc(100% - 24px))}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px; border-radius:999px;
+    border:0; background:transparent; color:var(--ink2); font:600 11px inherit; cursor:pointer; transition:all .35s var(--spring)}
+  .tab.on{background:var(--glass-strong); color:var(--blue); box-shadow:0 4px 14px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.7)}
+  .toast{position:fixed; left:50%; bottom:104px; transform:translate(-50%,20px); opacity:0; z-index:50;
+    padding:12px 18px; border-radius:999px; background:rgba(28,28,30,.88); color:#fff; font-weight:600; font-size:14px;
+    transition:all .4s var(--spring); pointer-events:none; max-width:90%; text-align:center}
+  .toast.on{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<!-- SVG-иконки в стиле SF Symbols (stroke) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4.2 0 7-2.8 7-6.6 0-3-2-5.4-3.4-6.8C14.2 7.2 13.2 4.6 13 2c-3 2.1-5 4.6-5.4 7.1C7 8 6 7 5.1 5 4.6 6.3 4 8 4 9.8 4 13.6 7.8 22 12 22z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-5 6 5 6"/><path d="m16 6 5 6-5 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="15.5" r="1.4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-6.5 18-3.5-7.5L3.5 10z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.5"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"/><path d="M14 9h4M14 13h4"/></symbol>
+</svg>
+
+<!-- ===== ГЛАВНАЯ ===== -->
+<section class="screen active" id="s-home">
+  <div class="glass head up">
+    <div class="avatar" id="avatar">L</div>
+    <div class="who">
+      <div style="font-size:12px;color:var(--ink2);font-weight:600">Привет 👋</div>
+      <div id="greet" style="font-weight:800;font-size:17px">Ученик</div>
+      <div class="sub mono" id="greetSub">ID — · @—</div>
+    </div>
+    <div class="pill" id="xpPill"><svg class="ic" style="width:17px;height:17px"><use href="#i-flame"/></svg><span id="xpHead">0 XP</span></div>
+  </div>
+
+  <div class="glass ring-wrap up">
+    <div class="ring">
+      <svg width="104" height="104">
+        <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#bf5af2"/></linearGradient></defs>
+        <circle class="track" cx="52" cy="52" r="44" fill="none" stroke-width="10"/>
+        <circle class="val" id="ringVal" cx="52" cy="52" r="44" fill="none" stroke-width="10"
+                stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
+      </svg>
+      <b id="ringPct">0%</b>
+    </div>
+    <div>
+      <h2 style="margin-bottom:2px">Твой прогресс</h2>
+      <div class="sub" id="ringSub">Загружаю уроки…</div>
+      <div class="stats">
+        <span class="chip"><svg class="ic"><use href="#i-book"/></svg><span id="stLessons">0</span> уроков</span>
+        <span class="chip"><svg class="ic"><use href="#i-spark"/></svg><span id="stQuiz">0</span> верных</span>
+        <span class="chip" id="premChip" style="display:none"><svg class="ic" style="color:var(--gold2)"><use href="#i-star"/></svg>Premium</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero up"><img src="assets/menu.png" alt="LangBot Learn" fetchpriority="high"></div>
+
+  <div class="sect up"><span class="ic-chip"><svg class="ic"><use href="#i-bolt"/></svg></span><h2>Быстрые действия</h2></div>
+  <div class="tiles up">
+    <button class="tile glass ai" id="tileAI"><span class="ic-chip"><svg class="ic"><use href="#i-spark"/></svg></span>Спросить ИИ</button>
+    <button class="tile glass code" id="tileCode"><span class="ic-chip"><svg class="ic"><use href="#i-code"/></svg></span>Проверить код</button>
+    <button class="tile glass news" id="tileNews"><span class="ic-chip"><svg class="ic"><use href="#i-news"/></svg></span>Новости</button>
+  </div>
+
+  <div id="premCard"></div>
+
+  <div class="sect up"><span class="ic-chip"><svg class="ic"><use href="#i-book"/></svg></span><h2>Языки</h2></div>
+  <div class="grid up" id="langGrid" style="margin-bottom:16px">
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+</section>
+
+<!-- ===== УРОКИ ===== -->
+<section class="screen" id="s-lessons">
+  <h1>Уроки</h1>
+  <p class="sub" style="margin-bottom:16px">8 уроков на язык: первые 4 бесплатны, 5–8 — с Premium за 50⭐. Урок = +10 XP, верный ответ в тесте = +15 XP.</p>
+  <div id="lessonHub"></div>
+</section>
+
+<!-- ===== ПРОГРЕСС ===== -->
+<section class="screen" id="s-progress">
+  <h1>Прогресс</h1>
+  <p class="sub" style="margin-bottom:16px">Прогресс общий для бота и WebApp: синхронизируется по твоему Telegram-аккаунту (ID сверяется на сервере).</p>
+  <div id="progressList"></div>
+</section>
+
+<!-- ===== ПРОФИЛЬ ===== -->
+<section class="screen" id="s-profile">
+  <h1>Профиль</h1>
+  <div class="glass" style="padding:8px 18px 4px;margin-bottom:14px">
+    <div class="idrow"><svg class="ic"><use href="#i-id"/></svg>Telegram ID<b class="mono" id="profId">—</b></div>
+    <div class="idrow"><svg class="ic"><use href="#i-at"/></svg>Username<b class="mono" id="profUser">—</b></div>
+    <div class="idrow"><svg class="ic"><use href="#i-star"/></svg>Premium<b id="profPrem">—</b></div>
+  </div>
+  <p class="sub" style="margin-bottom:6px">Анкета хранится в боте и подмешивается нейросети — она подстроит объяснения под твой уровень и цель.</p>
+  <div class="glass" style="padding:6px 18px 20px">
+    <label for="fName">Имя</label>
+    <input id="fName" placeholder="Как к тебе обращаться?">
+    <label for="fGoal">Цель обучения</label>
+    <input id="fGoal" placeholder="Например: поступить на CS, устроиться разработчиком">
+    <label for="fInfo">О себе (для нейросети)</label>
+    <textarea id="fInfo" placeholder="Возраст, кем работаешь/учишься, что уже знаешь, какой стиль объяснений удобен…"></textarea>
+    <label for="fLevel">Уровень</label>
+    <select id="fLevel">
+      <option value="beginner">🌱 Новичок</option>
+      <option value="middle">🌿 Уверенный</option>
+      <option value="advanced">🚀 Продвинутый</option>
+    </select>
+    <button class="btn primary" id="saveProfile" style="margin-top:18px">
+      <svg class="ic"><use href="#i-check"/></svg> Сохранить в боте
+    </button>
+    <p class="sub" id="profileMeta" style="margin-top:10px"></p>
+  </div>
+</section>
+
+<!-- ===== ШИТ ===== -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet glass" id="sheet" style="border-radius:32px 32px 0 0">
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== ТАБ-БАР ===== -->
+<nav class="tabbar glass">
+  <button class="tab on" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Главная</button>
+  <button class="tab" data-tab="lessons"><svg class="ic"><use href="#i-book"/></svg>Уроки</button>
+  <button class="tab" data-tab="progress"><svg class="ic"><use href="#i-chart"/></svg>Прогресс</button>
+  <button class="tab" data-tab="profile"><svg class="ic"><use href="#i-person"/></svg>Профиль</button>
+</nav>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg){ tg.ready(); tg.expand(); if(tg.setHeaderColor) tg.setHeaderColor('secondary_bg_color'); }
+const INIT = (tg && tg.initData) || '';
+const haptic = (type='light') => { try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(type); }catch(e){} };
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== API бота (та же origin, туннель serveo) ===== */
+async function api(path, body){
+  const opts = {headers:{'X-Telegram-Init-Data': INIT}};
+  if (body !== undefined){ opts.method='POST'; opts.headers['Content-Type']='application/json'; opts.body=JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(()=>({error:'bad response'}));
+  if (!r.ok) throw Object.assign(new Error(data.error||('HTTP '+r.status)), {status:r.status, data});
+  return data;
+}
+
+/* ===== Состояние ===== */
+const KEY='langbot.v2';
+let S = JSON.parse(localStorage.getItem(KEY) || '{"xp":0,"done":{},"quizOk":{},"profile":{},"premium":{"active":false,"until":0}}');
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
+function isPremium(){ return !!(S.premium && (S.premium.active || (S.premium.until||0) > Date.now()/1000 * 1)); }
+function premUntilText(){ const u=(S.premium&&S.premium.until)||0; return u ? new Date(u*1000).toLocaleDateString('ru-RU') : '—'; }
+function addXp(n){ S.xp+=n; save(); renderHome(); }
+
+/* ===== Кто я: ID + username из Telegram (и сверка с сервером) ===== */
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+function renderIdentity(user){
+  if(!user) return;
+  document.getElementById('greet').textContent = user.first_name || user.username || 'Ученик';
+  document.getElementById('avatar').textContent = (user.first_name||'L')[0].toUpperCase();
+  const uname = user.username ? '@'+user.username : '@—';
+  document.getElementById('greetSub').textContent = uname + ' · ID ' + (user.id ?? '—');
+  document.getElementById('profId').textContent = user.id ?? '—';
+  document.getElementById('profUser').textContent = uname;
+  document.getElementById('profileMeta').textContent = user.id ? ('Telegram ID: '+user.id) : '';
+}
+if (tgUser) renderIdentity(tgUser);
+
+async function loadMe(){
+  if (!INIT) return;
+  try{
+    const me = await api('/api/me');
+    renderIdentity({id: me.id, username: me.username, first_name: me.first_name});
+    S.xp = Math.max(S.xp, me.xp||0);
+    Object.entries(me.progress||{}).forEach(([lid, idxs])=>idxs.forEach(i=>S.done[lid+':'+i]=true));
+    Object.entries(me.quiz||{}).forEach(([lid, idxs])=>idxs.forEach(i=>S.quizOk[lid+':'+i]=true));
+    S.premium = me.premium || {active:false, until:0};
+    const p = me.profile||{};
+    if (p.name && !document.getElementById('fName').value) document.getElementById('fName').value=p.name;
+    if (p.goal && !document.getElementById('fGoal').value) document.getElementById('fGoal').value=p.goal;
+    if (p.info && !document.getElementById('fInfo').value) document.getElementById('fInfo').value=p.info;
+    if (p.level) document.getElementById('fLevel').value=p.level;
+    save();
+  }catch(e){ /* не в Telegram или сервер недоступен — остаёмся на localStorage */ }
+}
+
+/* ===== Уроки с сервера бота ===== */
+let LANGS = [];
+async function loadLessons(){
+  try{
+    LANGS = await api('/api/lessons');
+  }catch(e){
+    document.getElementById('langGrid').innerHTML = '<div class="sub">Не удалось загрузить уроки с сервера. Попробуй ещё раз позже.</div>';
+    return;
+  }
+  renderHome();
+  if (LANGS.length) openLang(LANGS[0].id, true);
+  switchTab('home');
+}
+
+/* ===== Рендер ===== */
+function langDone(l){ return l.lessons.filter((_,i)=>S.done[l.id+':'+i]).length; }
+function renderHome(){
+  if (!LANGS.length) return;
+  const totalLessons = LANGS.reduce((a,l)=>a+l.lessons.length,0);
+  const done = Object.keys(S.done).filter(k=>S.done[k]).length;
+  const pct = totalLessons ? Math.round(done/totalLessons*100) : 0;
+  document.getElementById('xpHead').textContent = S.xp+' XP';
+  document.getElementById('xpPill').classList.toggle('prem', isPremium());
+  document.getElementById('premChip').style.display = isPremium() ? '' : 'none';
+  document.getElementById('stLessons').textContent = done;
+  document.getElementById('stQuiz').textContent = Object.keys(S.quizOk).filter(k=>S.quizOk[k] && !k.endsWith('_all')).length;
+  document.getElementById('ringPct').textContent = pct+'%';
+  document.getElementById('ringVal').style.strokeDashoffset = (276.5*(1-pct/100)).toFixed(1);
+  document.getElementById('ringSub').textContent = done
+    ? 'Отлично! Продолжай — осталось '+ (totalLessons-done) +' уроков.'
+    : 'Пройди первый урок — кольцо начнёт заполняться.';
+  document.getElementById('profPrem').textContent = isPremium() ? ('активна до '+premUntilText()) : 'нет · 50⭐';
+  renderPremCard();
+  const grid = document.getElementById('langGrid'); grid.innerHTML='';
+  LANGS.forEach(l=>{
+    const d = langDone(l), p = Math.round(d/l.lessons.length*100);
+    const el=document.createElement('div'); el.className='lang-card glass';
+    el.innerHTML = `<div class="squircle" style="background:linear-gradient(145deg,${l.c1},${l.c2})">${esc(l.mono)}</div>
+      <h3>${esc(l.name)}</h3><div class="sub" style="font-size:13px">${esc(l.tag)}</div>
+      <div class="bar"><i style="width:${p}%;background:linear-gradient(90deg,${l.c1},${l.c2})"></i></div>
+      <div class="sub" style="font-size:12px;margin-top:6px">${d}/${l.lessons.length} уроков</div>`;
+    el.onclick=()=>{ haptic('medium'); openLang(l.id); };
+    grid.appendChild(el);
+  });
+  renderProgress();
+}
+function renderPremCard(){
+  const box=document.getElementById('premCard');
+  if (isPremium()){
+    box.innerHTML = `<div class="glass prem-card up"><div class="row">
+      <span class="star"><svg class="ic"><use href="#i-star"/></svg></span>
+      <div><h2 style="margin:0">Premium активна 💎</h2><div class="sub">Действует до ${premUntilText()} · все 80 уроков открыты · ИИ без лимита</div></div></div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="glass prem-card up">
+    <div class="row"><span class="star"><svg class="ic"><use href="#i-star"/></svg></span>
+      <div><h2 style="margin:0">LangBot Premium · 50⭐</h2><div class="sub">30 дней · оплата Telegram Stars</div></div></div>
+    <ul>
+      <li><svg class="ic"><use href="#i-check"/></svg>Уроки 5–8 по всем языкам (ещё 40 уроков)</li>
+      <li><svg class="ic"><use href="#i-check"/></svg>ИИ без лимита (бесплатно 15/день)</li>
+      <li><svg class="ic"><use href="#i-check"/></svg>Проверка кода без лимита (бесплатно 5/день)</li>
+      <li><svg class="ic"><use href="#i-check"/></svg>Подписка сохраняется в профиле бота</li>
+    </ul>
+    <button class="btn gold" id="premBuyBtn"><svg class="ic"><use href="#i-star"/></svg>Оформить Premium за 50⭐</button></div>`;
+  document.getElementById('premBuyBtn').onclick=()=>{ haptic('medium'); openPremiumSheet(); };
+}
+function renderProgress(){
+  const box=document.getElementById('progressList'); if(!box) return; box.innerHTML='';
+  LANGS.forEach(l=>{
+    const d=langDone(l), p=Math.round(d/l.lessons.length*100);
+    const el=document.createElement('div'); el.className='glass'; el.style.cssText='padding:16px;margin-bottom:12px';
+    el.innerHTML=`<div style="display:flex;align-items:center;gap:12px">
+      <div class="squircle" style="width:44px;height:44px;margin:0;font-size:15px;background:linear-gradient(145deg,${l.c1},${l.c2})">${esc(l.mono)}</div>
+      <div><b>${esc(l.name)}</b><div class="sub" style="font-size:13px">${d}/${l.lessons.length} · тест: ${S.quizOk[l.id+'_all']?'пройден ✅':'не пройден'}${isPremium()?'':' · Premium-уроки 🔒'}</div></div>
+      <b style="margin-left:auto">${p}%</b></div>
+      <div class="bar"><i style="width:${p}%;background:linear-gradient(90deg,${l.c1},${l.c2})"></i></div>`;
+    box.appendChild(el);
+  });
+}
+
+/* ===== Шит общий ===== */
+function openSheet(html){
+  document.getElementById('sheetBody').innerHTML=html;
+  document.getElementById('sheetBg').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+}
+function closeSheet(){
+  document.getElementById('sheetBg').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+}
+document.getElementById('sheetBg').onclick=closeSheet;
+
+/* ===== Уроки: хаб и шит ===== */
+function openLang(id, silent){
+  const l=LANGS.find(x=>x.id===id); if(!l) return;
+  if (!silent) switchTab('lessons');
+  const hub=document.getElementById('lessonHub'); hub.innerHTML='';
+  const head=document.createElement('div'); head.className='glass'; head.style.cssText='padding:18px;margin-bottom:14px';
+  head.innerHTML=`<div style="display:flex;gap:13px;align-items:center">
+    <div class="squircle" style="margin:0;background:linear-gradient(145deg,${l.c1},${l.c2})">${esc(l.mono)}</div>
+    <div><h2 style="margin:0">${esc(l.name)}</h2><div class="sub">${esc(l.tag)}</div></div></div>`;
+  hub.appendChild(head);
+  l.lessons.forEach((ls,i)=>{
+    const locked = ls.premium && !isPremium();
+    const b=document.createElement('button');
+    b.className='lesson glass'+(S.done[id+':'+i]?' done':'')+(locked?' locked':'');
+    b.innerHTML=`<img loading="lazy" decoding="async" src="assets/${id}_${i+1}.png" alt="" onerror="this.style.display='none'">
+      <span><span class="n">УРОК ${i+1}${ls.premium?' · PREMIUM':''}</span><h4>${esc(ls.t)}</h4></span>
+      <svg class="ic done-badge"><use href="#i-check"/></svg>
+      <svg class="ic lock-badge"><use href="#i-lock"/></svg>
+      <svg class="ic" style="color:var(--ink2);margin-left:6px"><use href="#i-chev"/></svg>`;
+    b.onclick=()=>{ haptic(); openLesson(id,i); };
+    hub.appendChild(b);
+  });
+  const t=document.createElement('button'); t.className='btn'; t.style.marginTop='6px';
+  t.innerHTML='<svg class="ic"><use href="#i-spark"/></svg> Тест по языку';
+  t.onclick=()=>{ haptic('medium'); openQuiz(id,0); };
+  hub.appendChild(t);
+}
+function openLesson(id,i){
+  const l=LANGS.find(x=>x.id===id), ls=l.lessons[i];
+  const done=!!S.done[id+':'+i];
+  const locked = ls.premium && !isPremium();
+  openSheet(`
+    ${locked?'':`<img class="cover" src="assets/${id}_${i+1}.png" alt="" onerror="this.remove()">`}
+    <div class="sub" style="font-weight:700">${esc(l.name).toUpperCase()} · УРОК ${i+1}/${l.lessons.length}${ls.premium?' · PREMIUM':''}</div>
+    <h1 style="font-size:24px;margin:4px 0 10px">${esc(ls.t)} ${locked?'🔒':''}</h1>
+    <p style="line-height:1.55;margin:0 0 6px">${esc(ls.x)}</p>
+    <pre class="${locked?'blurred':''}">${esc(ls.code)}</pre>
+    ${locked
+      ? `<button class="btn gold" id="lockBuy" style="margin-top:14px"><svg class="ic"><use href="#i-star"/></svg>Открыть с Premium · 50⭐</button>`
+      : `<button class="btn green" id="doneBtn" style="margin-top:14px">
+           <svg class="ic"><use href="#i-check"/></svg> ${done?'Урок пройден ✅':'Завершить урок · +10 XP'}
+         </button>
+         <button class="btn" id="quizBtn" style="margin-top:10px"><svg class="ic"><use href="#i-spark"/></svg> К тесту</button>`}`);
+  if (locked){
+    document.getElementById('lockBuy').onclick=()=>openPremiumSheet();
+    return;
+  }
+  document.getElementById('doneBtn').onclick=async ()=>{
+    if(!S.done[id+':'+i]){
+      S.done[id+':'+i]=true; save(); addXp(10); toast('+10 XP · урок завершён'); haptic('medium');
+      try{ await api('/api/progress', {lang:id, lesson:i}); }catch(e){}
+    } else toast('Уже засчитано ✅');
+    closeSheet(); openLang(id);
+  };
+  document.getElementById('quizBtn').onclick=()=>openQuiz(id,0);
+}
+function openQuiz(id,q){
+  const l=LANGS.find(x=>x.id===id);
+  if(q>=l.quiz.length){
+    openSheet(`<h1 style="font-size:24px">Тест завершён 🎉</h1>
+      <p class="sub">${esc(l.name)} · верных ответов: ${l.quiz.filter((_,j)=>S.quizOk[id+':'+j]).length}/${l.quiz.length}</p>
+      <button class="btn primary" id="quizDoneBtn" style="margin-top:14px"><svg class="ic"><use href="#i-book"/></svg>К урокам</button>`);
+    document.getElementById('quizDoneBtn').onclick=()=>{ closeSheet(); openLang(id); };
+    return;
+  }
+  const item=l.quiz[q];
+  openSheet(`<div class="sub" style="font-weight:700">${esc(l.name).toUpperCase()} · ВОПРОС ${q+1}/${l.quiz.length}</div>
+    <h1 style="font-size:22px;margin:6px 0 4px">${esc(item.q)}</h1>
+    <div id="opts">${item.o.map((o,j)=>`<button class="opt glass" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+    <div id="whyBox"></div>`);
+  document.querySelectorAll('#opts .opt').forEach(btn=>{
+    btn.onclick=async ()=>{
+      const j=+btn.dataset.j, ok=j===item.a;
+      document.querySelectorAll('#opts .opt').forEach(b=>b.disabled=true);
+      btn.classList.add(ok?'right':'wrong');
+      if(!S.quizOk[id+':'+q] && ok){
+        S.quizOk[id+':'+q]=true; if(q===l.quiz.length-1) S.quizOk[id+'_all']=true; save(); addXp(15); haptic('medium');
+        try{ await api('/api/quiz', {lang:id, question:q, correct:true}); }catch(e){}
+      } else haptic('heavy');
+      document.getElementById('whyBox').innerHTML=
+        `<div class="why">${ok?'🎉 Верно!':'❌ Неверно.'} Правильно: <b>${esc(item.o[item.a])}</b><br>💡 ${esc(item.w)}</div>
+         <button class="btn primary" id="nextQ" style="margin-top:12px">${q+1<l.quiz.length?'Следующий вопрос':'К результату'}</button>`;
+      document.getElementById('nextQ').onclick=()=>openQuiz(id,q+1);
+    };
+  });
+}
+
+/* ===== ИИ чат в WebApp ===== */
+function openAiSheet(){
+  openSheet(`
+    <div class="sect" style="margin-top:2px"><span class="ic-chip"><svg class="ic"><use href="#i-spark"/></svg></span><h2>Спросить ИИ</h2></div>
+    <div class="sub" style="margin-bottom:10px">Ответит нейросеть с учётом твоего профиля. Внизу — провайдер и модель. Бесплатно 15/день, Premium — безлимит.</div>
+    <div class="chat" id="aiChat"><div class="bubble bot">Привет! Задай вопрос про код или учёбу 👇</div></div>
+    <div class="chat-row">
+      <textarea id="aiText" rows="2" placeholder="Например: объясни рекурсию простыми словами"></textarea>
+      <button class="send-btn" id="aiSend" aria-label="Отправить"><svg class="ic"><use href="#i-send"/></svg></button>
+    </div>`);
+  document.getElementById('aiSend').onclick=sendAi;
+}
+async function sendAi(){
+  const inp=document.getElementById('aiText'), chat=document.getElementById('aiChat');
+  const text=inp.value.trim(); if(!text) return;
+  inp.value=''; haptic('light');
+  const u=document.createElement('div'); u.className='bubble user'; u.textContent=text; chat.appendChild(u);
+  const b=document.createElement('div'); b.className='bubble bot think'; b.textContent='Думаю…'; chat.appendChild(b);
+  chat.scrollTop=chat.scrollHeight;
+  try{
+    const r=await api('/api/ai', {text});
+    b.classList.remove('think');
+    b.textContent=r.text;
+    const f=document.createElement('span'); f.className='foot'; f.textContent='🤖 '+r.model+' · '+r.provider; b.appendChild(f);
+  }catch(e){
+    b.classList.remove('think'); b.textContent=e.message||'Ошибка';
+    if (e.status===429){ const btn=document.createElement('button'); btn.className='btn gold'; btn.style.marginTop='10px';
+      btn.innerHTML='<svg class="ic"><use href="#i-star"/></svg>Premium за 50⭐ — безлимит';
+      btn.onclick=()=>openPremiumSheet(); b.appendChild(btn); }
+  }
+  chat.scrollTop=chat.scrollHeight;
+}
+
+/* ===== Проверка кода в WebApp ===== */
+function openCodeSheet(){
+  openSheet(`
+    <div class="sect" style="margin-top:2px"><span class="ic-chip"><svg class="ic"><use href="#i-code"/></svg></span><h2>Проверить код</h2></div>
+    <div class="sub" style="margin-bottom:10px">Вставь код — проверю локально (скобки, синтаксис) и разберу нейросетью. Бесплатно 5/день.</div>
+    <textarea id="codeText" rows="7" class="mono" placeholder="Вставь свой код сюда…" style="font-size:13.5px"></textarea>
+    <button class="btn primary" id="codeSend" style="margin-top:12px"><svg class="ic"><use href="#i-shield"/></svg>Проверить</button>
+    <div class="result" id="codeResult"></div>`);
+  document.getElementById('codeSend').onclick=sendCode;
+}
+async function sendCode(){
+  const code=document.getElementById('codeText').value.trim();
+  const out=document.getElementById('codeResult');
+  if(!code){ toast('Вставь код'); return; }
+  haptic('medium'); out.textContent='Проверяю…';
+  try{
+    const r=await api('/api/code', {code});
+    out.innerHTML=r.html; /* сервер экранирует ИИ-текст, теги только наши */
+  }catch(e){
+    out.textContent=e.message||'Ошибка проверки';
+    if (e.status===429){ const btn=document.createElement('button'); btn.className='btn gold'; btn.style.marginTop='10px';
+      btn.innerHTML='<svg class="ic"><use href="#i-star"/></svg>Premium за 50⭐ — безлимит';
+      btn.onclick=()=>openPremiumSheet(); out.appendChild(btn); }
+  }
+}
+
+/* ===== Новости в WebApp ===== */
+function openNewsSheet(){
+  openSheet(`
+    <div class="sect" style="margin-top:2px"><span class="ic-chip"><svg class="ic"><use href="#i-news"/></svg></span><h2>Новости</h2></div>
+    <div class="news-chips">
+      <button data-cat="ru" class="on"><svg class="ic"><use href="#i-news"/></svg>Россия и независимые</button>
+      <button data-cat="world"><svg class="ic"><use href="#i-home"/></svg>Мир</button>
+      <button data-cat="tech"><svg class="ic"><use href="#i-code"/></svg>Технологии</button>
+    </div>
+    <div class="news-list" id="newsList">Загружаю заголовки…</div>`);
+  document.querySelectorAll('.news-chips button').forEach(btn=>{
+    btn.onclick=()=>{ document.querySelectorAll('.news-chips button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); loadNews(btn.dataset.cat); };
+  });
+  loadNews('ru');
+}
+async function loadNews(cat){
+  const box=document.getElementById('newsList'); if(!box) return;
+  box.textContent='Загружаю свежие заголовки…';
+  try{
+    const r=await api('/api/news?cat='+encodeURIComponent(cat));
+    box.innerHTML=r.html;
+    box.querySelectorAll('a').forEach(a=>{ a.target='_blank'; });
+  }catch(e){ box.textContent='Новости недоступны: '+(e.message||'ошибка'); }
+}
+
+/* ===== Premium в WebApp ===== */
+function openPremiumSheet(){
+  if (isPremium()){
+    openSheet(`<div class="sect" style="margin-top:2px"><span class="ic-chip"><svg class="ic"><use href="#i-star"/></svg></span><h2>Premium активна 💎</h2></div>
+      <p>Действует до <b>${premUntilText()}</b>. Все уроки 5–8 открыты, ИИ и проверка кода — без лимита. Подписка сохранена в профиле бота.</p>
+      <button class="btn primary" id="premGoLessons"><svg class="ic"><use href="#i-book"/></svg>К премиум-урокам</button>`);
+    document.getElementById('premGoLessons').onclick=()=>{ closeSheet(); switchTab('lessons'); };
+    return;
+  }
+  openSheet(`
+    <div class="sect" style="margin-top:2px"><span class="ic-chip"><svg class="ic"><use href="#i-star"/></svg></span><h2>LangBot Premium</h2></div>
+    <div style="font-size:34px;font-weight:800;margin:2px 0 8px">50 ⭐ <span class="sub" style="font-size:15px">/ 30 дней · Telegram Stars</span></div>
+    <p class="sub">Спишется со звёздного баланса Telegram. Подписка сохраняется в твоём профиле в боте (по Telegram ID) и продлевается той же кнопкой.</p>
+    <div class="result" style="white-space:normal">🔓 Уроки 5–8 по всем 10 языкам — ещё 40 уроков с проектами<br>
+    🤖 ИИ без лимита (бесплатно: 15/день)<br>
+    🔍 Проверка кода без лимита (бесплатно: 5/день)<br>
+    🎛 Любой провайдер ИИ на выбор<br>
+    💎 Значок Premium в профиле и в WebApp</div>
+    <button class="btn gold" id="premPayBtn" style="margin-top:14px"><svg class="ic"><use href="#i-star"/></svg>Купить за 50⭐</button>
+    <div class="sub" id="premNote" style="margin-top:8px"></div>`);
+  document.getElementById('premPayBtn').onclick=buyPremium;
+}
+async function buyPremium(){
+  haptic('medium');
+  const note=document.getElementById('premNote');
+  try{
+    const r=await api('/api/premium', {});
+    if (r.link){
+      if (note) note.textContent='Открываю оплату в Telegram… После оплаты Premium активируется автоматически.';
+      try{ tg && tg.openTelegramLink && tg.openTelegramLink(r.link); if(!tg) window.open(r.link,'_blank'); }
+      catch(e){ window.open(r.link,'_blank'); }
+    }
+  }catch(e){
+    if (note) note.textContent='Не удалось открыть оплату: '+(e.message||'ошибка')+'. Открой бота и нажми «💎 Premium» там.';
+  }
+}
+
+/* ===== Табы ===== */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===name));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id==='s-'+name));
+  haptic('light'); window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='progress') renderProgress();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
+
+/* ===== Быстрые действия ===== */
+document.getElementById('tileAI').onclick=()=>{ haptic('medium'); openAiSheet(); };
+document.getElementById('tileCode').onclick=()=>{ haptic('medium'); openCodeSheet(); };
+document.getElementById('tileNews').onclick=()=>{ haptic('medium'); openNewsSheet(); };
+
+/* ===== Профиль -> боту (API + sendData фолбэк) ===== */
+const prof0 = S.profile||{};
+if (prof0.name) document.getElementById('fName').value = prof0.name;
+if (prof0.goal) document.getElementById('fGoal').value = prof0.goal;
+if (prof0.info) document.getElementById('fInfo').value = prof0.info;
+if (prof0.level) document.getElementById('fLevel').value = prof0.level;
+document.getElementById('saveProfile').onclick=async ()=>{
+  const data={action:'profile',
+    name:document.getElementById('fName').value.trim().slice(0,80),
+    goal:document.getElementById('fGoal').value.trim().slice(0,300),
+    info:document.getElementById('fInfo').value.trim().slice(0,500),
+    level:document.getElementById('fLevel').value};
+  S.profile=data; save(); haptic('medium');
+  let synced=false;
+  try{ await api('/api/profile', data); synced=true; }catch(e){}
+  try{ tg && tg.sendData && tg.sendData(JSON.stringify(data)); }catch(e){}
+  toast(synced ? 'Профиль сохранён в боте ✅' : 'Сохранено локально, бот получит через sendData');
+};
+
+/* старт */
+loadMe().then(loadLessons);
+</script>
+</body>
+</html>
