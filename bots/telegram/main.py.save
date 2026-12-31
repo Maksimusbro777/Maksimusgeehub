@@ -1,0 +1,394 @@
+import oswq
+import time
+import logging
+import requests
+import telebot
+import concurrent.futures
+import feedparser
+import json
+import asyncio
+import edge_tts
+import py_compile
+import tempfile
+import datetime
+
+from pathlib import Path
+from dotenv import load_dotenv
+from telebot import types
+from telebot import apihelper
+
+# ==========================================
+# 1. НАСТРОЙКИ
+# ==========================================
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / "keys.env")
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("GeekHub")
+
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+if not BOT_TOKEN:
+    raise RuntimeError("Не найден BOT_TOKEN в keys.env")
+
+apihelper.CONNECT_TIMEOUT = 15
+apihelper.READ_TIMEOUT = 60
+bot = telebot.TeleBot(BOT_TOKEN)
+
+from core.ai_engine import get_ai_response
+
+user_state = {}
+
+def reply_safe(message, text):
+    try:
+        bot.reply_to(message, text, parse_mode="Markdown")
+    except:
+        bot.reply_to(message, text)
+
+# Загрузка фраз для "Линки"
+def load_phrases():
+    file_path = BASE_DIR / "phrases.json"
+    if not file_path.exists(): return {}
+    try: return json.loads(file_path.read_text(encoding="utf-8"))
+    except: return {}
+
+PHRASES = load_phrases()
+
+# Загрузка и сохранение Календаря
+CALENDAR_FILE = BASE_DIR / "calendar.json"
+def load_calendar():
+    if not CALENDAR_FILE.exists(): return {}
+    try: return json.loads(CALENDAR_FILE.read_text(encoding="utf-8"))
+    except: return {}
+
+def save_calendar(data):
+    CALENDAR_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# ==========================================
+# 2. МЕНЮ (/start)
+# ==========================================
+@bot.message_handler(commands=['start'])
+def start(message):
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.row("💬 Чат", "📰 Новости")
+    kb.row("🏋️ Тренировка", "🎭 Персона")
+    kb.row("💵 Валюты", "🎨 Нарисуй")
+    kb.row("🗣 Озвучка", "🦜 Линка")
+    kb.row("💻 Код", "🧪 Тест")
+    kb.row("🔍 Поиск", "🎓 Уроки")
+    kb.row("📅 Календарь", "🎟 Промокоды")
+    bot.send_message(message.chat.id, "🚀 **GeekHub v4.0 готов!**\nВыбирай режим:", reply_markup=kb, parse_mode="Markdown")
+
+
+# ==========================================
+# 3. ОБРАБОТЧИКИ КНОПОК
+# ==========================================
+
+# --- НОВОСТИ ---
+NEWS_FEEDS = {
+    "Meduza": "https://meduza.io/rss/all",
+    "The Moscow Times": "https://www.themoscowtimes.com/rss/news",
+    "The Insider": "https://theins.ru/rss",
+    "Вёрстка": "https://verstka.media/feed",
+    "Lenta.ru": "https://lenta.ru/rss",
+    "BBC World": "https://feeds.bbci.co.uk/news/world/rss.xml"
+}
+
+@bot.message_handler(func=lambda m: m.text == "📰 Новости")
+def handle_news_btn(message):
+    bot.send_chat_action(message.chat.id, 'typing')
+    bot.reply_to(message, "📰 Загружаю новости...")
+    news_text = "📰 <b>Свежие новости:</b>\n\n"
+    count = 0
+    for source, url in NEWS_FEEDS.items():
+        try:
+            feed = feedparser.parse(url)
+            if feed.entries:
+                entry = feed.entries[0]
+                title = entry.title.replace("<", "&lt;").replace(">", "&gt;")
+                news_text += f"<b>{source}</b>: <a href='{entry.link}'>{title}</a>\n\n"
+                count += 1
+        except: pass
+    if count == 0: news_text = "⚠️ Не удалось загрузить новости. Убедись, что VPN включен."
+    try: bot.reply_to(message, news_text, parse_mode='HTML', disable_web_page_preview=True)
+    except: bot.reply_to(message, "⚠️ Ошибка вывода новостей.")
+
+# --- ТРЕНИРОВКА ---
+@bot.message_handler(func=lambda m: m.text == "🏋️ Тренировка")
+def handle_workout_btn(message):
+    bot.send_chat_action(message.chat.id, 'typing')
+    prompt = "Ты — суровый сержант. Составь тренировку на 10 минут: Пресс 10 раз, веревка, эспандер. Пиши дерзко!"
+    reply, model = get_ai_response(prompt)
+    reply_safe(message, f"📜 **ТВОЙ КВЕСТ:**\n\n{reply}")
+
+# --- ЧАТ ---
+@bot.message_handler(func=lambda m: m.text == "💬 Чат")
+def handle_chat_btn(message):
+    reply_safe(message, "💬 Режим чата активен. Просто напиши мне любой вопрос!")
+
+# --- ПЕРСОНА ---
+@bot.message_handler(func=lambda m: m.text == "🎭 Персона")
+def handle_persona_btn(message):
+    user_state[message.chat.id] = "waiting_for_persona"
+    reply_safe(message, "🎭 **Кем мне стать?**\nНапиши имя персонажа (например: 'Пират', 'Шерлок').")
+
+# --- ВАЛЮТЫ ---
+@bot.message_handler(func=lambda m: m.text == "💵 Валюты")
+def handle_currencies(message):
+    try:
+        res = requests.get("https://open.er-api.com/v6/latest/USD", timeout=10).json()
+        rub = res['rates']['RUB']
+        eur = res['rates']['EUR']
+        reply_safe(message, f"💵 **Курсы валют:**\n\n🇺🇸 1 USD = {rub:.2f} ₽\n🇪🇺 1 EUR = {rub/eur:.2f} ₽")
+    except Exception as e: reply_safe(message, f"⚠️ Ошибка загрузки валют: {e}")
+
+# --- НАРИСУЙ ---
+@bot.message_handler(func=lambda m: m.text == "🎨 Нарисуй")
+def handle_draw_btn(message):
+    user_state[message.chat.id] = "waiting_for_draw"
+    reply_safe(message, "🎨 **Что нарисовать?**\nНапиши запрос (например: 'Кот в космосе').")
+
+# --- ОЗВУЧКА ---
+@bot.message_handler(func=lambda m: m.text == "🗣 Озвучка")
+def handle_voice_btn(message):
+    user_state[message.chat.id] = "waiting_for_voice"
+    reply_safe(message, "🗣 Напиши текст, и я озвучу его голосом Дмитрия.")
+
+# --- ЛИНКА ---
+@bot.message_handler(func=lambda m: m.text == "🦜 Линка")
+def handle_linka_btn(message):
+    if not PHRASES: return reply_safe(message, "⚠️ Файл phrases.json пуст!")
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    for key, data in PHRASES.items():
+        markup.add(types.InlineKeyboardButton(text=data.get("title", key), callback_data=f"cat_{key}"))
+    bot.send_message(message.chat.id, "Выбери категорию фраз:", reply_markup=markup)
+
+@bot.callback_query_handler(func=lambda call: True)
+def handle_linka_callback(call):
+    if call.data.startswith("cat_"):
+        cat_key = call.data.replace("cat_", "")
+        category = PHRASES.get(cat_key)
+        if category:
+            markup = types.InlineKeyboardMarkup(row_width=1)
+            for phrase in category.get("phrases", []):
+                markup.add(types.InlineKeyboardButton(text=phrase, callback_data=f"say_{phrase}"))
+            markup.add(types.InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_cats"))
+            bot.edit_message_text(chat_id=call.message.chat.id, message_id=call.message.message_id, text=f"Ты выбрал: {category['title']}\nВыбери фразу:", reply_markup=markup)
+    elif call.data == "back_to_cats":
+        markup = types.InlineKeyboardMarkup(row_width=2)
+        for key, data in PHRASES.items():
+            markup.add(types.InlineKeyboardButton(text=data.get("title", key), callback_data=f"cat_{key}"))
+        bot.edit_message_text(chat_id=call.message.chat.id, message_id=call.message.message_id, text="Выбери категорию фраз:", reply_markup=markup)
+    elif call.data.startswith("say_"):
+        phrase_text = call.data.replace("say_", "")
+        bot.edit_message_text(chat_id=call.message.chat.id, message_id=call.message.message_id, text=f"Выбрана фраза: {phrase_text}")
+        bot.send_message(call.message.chat.id, phrase_text)
+    bot.answer_callback_query(call.id)
+
+# --- КОД, ТЕСТ, ПОИСК, УРОКИ ---
+@bot.message_handler(func=lambda m: m.text == "💻 Код")
+def handle_code_btn(message):
+    user_state[message.chat.id] = "waiting_for_code"
+    reply_safe(message, "💻 Отправь мне код, и я его проверю и объясню.")
+
+@bot.message_handler(func=lambda m: m.text == "🧪 Тест")
+def handle_test_btn(message):
+    user_state[message.chat.id] = "waiting_for_test"
+    reply_safe(message, "🧪 Отправь мне код, и я проверю его на синтаксические ошибки.")
+
+@bot.message_handler(func=lambda m: m.text == "🔍 Поиск")
+def handle_search_btn(message):
+    user_state[message.chat.id] = "waiting_for_search"
+    reply_safe(message, "🔍 Что найти? Напиши вопрос или тему.")
+
+@bot.message_handler(func=lambda m: m.text == "🎓 Уроки")
+def handle_lessons_btn(message):
+    user_state[message.chat.id] = "waiting_for_lessons"
+    reply_safe(message, "🎓 Какую тему изучить? (Например: 'Циклы в Python')")
+
+# --- КАЛЕНДАРЬ ---
+@bot.message_handler(func=lambda m: m.text == "📅 Календарь")
+def handle_calendar_btn(message):
+    user_state[message.chat.id] = "waiting_for_calendar_add"
+    reply_safe(message, "📅 **Добавление в календарь.**\n\nНапиши в формате: `сегодня Купить хлеб` или `2026-12-31 Встретить НГ`.\n\nЧтобы посмотреть планы на сегодня, напиши `/today`.")
+
+# --- ПРОМОКОДЫ ---
+@bot.message_handler(func=lambda m: m.text == "🎟 Промокоды")
+def handle_promo_btn(message):
+    user_state[message.chat.id] = "waiting_for_promo"
+    reply_safe(message, "🎟 **Для какого магазина/сервиса искать промокоды?**\n(Например: 'Ozon', 'Яндекс Плюс', 'Самокат')")
+
+
+# ==========================================
+# 4. КОМАНДЫ (/today)
+# ==========================================
+@bot.message_handler(commands=['today'])
+def show_today(message):
+    today_str = datetime.datetime.now().strftime("%Y-%m-%d")
+    cal = load_calendar()
+    events = cal.get(today_str, [])
+    
+    if not events:
+        reply_safe(message, f"📅 На сегодня ({today_str}) планов нет. Отдыхай! 😎")
+    else:
+        text = f"📅 **Планы на сегодня ({today_str}):**\n\n"
+        for i, event in enumerate(events, 1):
+            text += f"{i}. {event}\n"
+        reply_safe(message, text)
+
+
+# ==========================================
+# 5. ОБЫЧНЫЙ ТЕКСТ (ВСЕ РЕЖИМЫ)
+# ==========================================
+@bot.message_handler(content_types=["text"])
+def handle_text(message):
+    if message.text.startswith("/"): return
+    chat_id = message.chat.id
+    state = user_state.get(chat_id, "chat")
+
+    # --- РЕЖИМ: КАЛЕНДАРЬ ---
+    if state == "waiting_for_calendar_add":
+        user_state[chat_id] = "chat"
+        parts = message.text.split(maxsplit=1)
+        if len(parts) < 2:
+            reply_safe(message, "⚠️ Формат: `сегодня Купить хлеб` или `2026-12-31 Поздравить`")
+            return
+        
+        date_str = parts[0].lower()
+        event_text = parts[1]
+        
+        if date_str in ["сегодня", "today"]:
+            date_str = datetime.datetime.now().strftime("%Y-%m-%d")
+        else:
+            try:
+                # Проверяем, что это правильная дата
+                datetime.datetime.strptime(date_str, "%Y-%m-%d")
+            except ValueError:
+                reply_safe(message, "⚠️ Неверный формат даты! Используй ГГГГ-ММ-ДД или слово «сегодня».")
+                return
+        
+        cal = load_calendar()
+        if date_str not in cal: cal[date_str] = []
+        cal[date_str].append(event_text)
+        save_calendar(cal)
+        
+        reply_safe(message, f"✅ Записал на **{date_str}**:\n📌 {event_text}")
+        return
+
+    # --- РЕЖИМ: ПРОМОКОДЫ ---
+    if state == "waiting_for_promo":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "typing")
+        prompt = (
+            f"Ты — эксперт по скидкам и купонам. Найди актуальные промокоды для: {message.text}. "
+            "Дай список кодов, условий их применения и сроки действия. Если кодов нет, предложи альтернативные способы сэкономить. "
+            "Добавь предупреждение, что промокоды могут быстро устаревать."
+        )
+        reply, model = get_ai_response(prompt)
+        reply_safe(message, f"🎟 **Промокоды для {message.text}:**\n\n{reply}")
+        return
+
+    # --- РЕЖИМ: ОЗВУЧКА ---
+    if state == "waiting_for_voice":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "record_voice")
+        try:
+            async def generate_tts(text):
+                communicate = edge_tts.Communicate(text, "ru-RU-DmitryNeural")
+                await communicate.save("temp_voice.mp3")
+            asyncio.run(generate_tts(message.text))
+            with open("temp_voice.mp3", "rb") as audio:
+                bot.send_voice(chat_id, audio, caption="Голос: Дмитрий")
+            os.remove("temp_voice.mp3")
+        except Exception as e: reply_safe(message, f"⚠️ Ошибка озвучки: {e}")
+        return
+
+    # --- РЕЖИМ: РИСОВАНИЕ ---
+    if state == "waiting_for_draw":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "upload_photo")
+        import urllib.parse
+        prompt = urllib.parse.quote(message.text)
+        image_url = f"https://image.pollinations.ai/prompt/{prompt}?width=1024&height=1024&nologo=true"
+        try: bot.send_photo(chat_id, image_url, caption=f"🎨 Запрос: {message.text}")
+        except Exception as e: reply_safe(message, f"⚠️ Ошибка: {e}")
+        return
+
+    # --- РЕЖИМ: ПЕРСОНА ---
+    if state == "waiting_for_persona":
+        user_state[chat_id] = f"playing_{message.text}"
+        reply_safe(message, f"🎭 Отлично! Я теперь **{message.text}**. Спрашивай!")
+        return
+    elif str(state).startswith("playing_"):
+        persona_name = str(state).replace("playing_", "")
+        bot.send_chat_action(chat_id, "typing")
+        reply, model = get_ai_response(f"Представь, что ты {persona_name}. Ответь на это: {message.text}")
+        reply_safe(message, f"{reply}\n\n_Модель: {model}_")
+        return
+
+    # --- РЕЖИМ: КОД ---
+    if state == "waiting_for_code":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "typing")
+        prompt = f"Ты — строгий ревьюер кода. Проверь этот код, найди ошибки и объясни, что он делает:\n\n{message.text}"
+        reply, model = get_ai_response(prompt)
+        reply_safe(message, f"💻 **Анализ кода:**\n\n{reply}")
+        return
+
+    # --- РЕЖИМ: ТЕСТ ---
+    if state == "waiting_for_test":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "typing")
+        with tempfile.NamedTemporaryFile(suffix=".py", delete=False, mode="w", encoding="utf-8") as temp:
+            temp.write(message.text)
+            temp_path = temp.name
+        try:
+            py_compile.compile(temp_path, doraise=True)
+            result = "✅ Синтаксис идеален! Ошибок не найдено."
+        except py_compile.PyCompileError as e:
+            result = f"❌ Найдена ошибка:\n{e.msg}"
+        finally:
+            if os.path.exists(temp_path): os.remove(temp_path)
+        reply_safe(message, result)
+        return
+
+    # --- РЕЖИМ: ПОИСК ---
+    if state == "waiting_for_search":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "typing")
+        prompt = f"Ты — поисковая система. Дай краткую, но точную информацию по запросу. Укажи источники:\n\n{message.text}"
+        reply, model = get_ai_response(prompt)
+        reply_safe(message, f"🔍 **Результаты поиска:**\n\n{reply}")
+        return
+
+    # --- РЕЖИМ: УРОКИ ---
+    if state == "waiting_for_lessons":
+        user_state[chat_id] = "chat"
+        bot.send_chat_action(chat_id, "typing")
+        prompt = f"Ты — учитель программирования. Объясни тему простыми словами, приведи пример кода и дай небольшое задание. Тема: {message.text}"
+        reply, model = get_ai_response(prompt)
+        reply_safe(message, f"🎓 **Урок: {message.text}**\n\n{reply}")
+        return
+
+    # --- ОБЫЧНЫЙ ЧАТ ---
+    try:
+        bot.send_chat_action(chat_id, "typing")
+        reply, model = get_ai_response(message.text)
+        if not reply: reply = "ИИ не вернул ответ."
+        reply_safe(message, f"{reply}\n\n_Модель: {model}_")
+    except Exception as e:
+        logger.exception("Ошибка чата")
+        reply_safe(message, f"⚠️ Ошибка ИИ: {e}")
+
+
+# ==========================================
+# 6. ЗАПУСК
+# ==========================================
+if __name__ == "__main__":
+    print("🚀 GeekHub v4.0 запускается!")
+    while True:
+        try:
+            bot.infinity_polling(timeout=60, long_polling_timeout=30, skip_pending=True)
+        except Exception as e:
+            print(f"⚠️ Сбой сети: {e}. Перезапуск через 5 секунд...")
+            time.sleep(5)
