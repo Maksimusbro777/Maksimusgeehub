@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "comment": "Реестр модулей GeekHub. Новый модуль = новая папка с manifest.json (см. templates/module) или запись здесь. Старые модули при этом не меняются.",
+  "modules": [
+    {
+      "name": "lang_bot",
+      "title": "LangBot Learn",
+      "kind": "bot",
+      "path": "bots/lang_bot",
+      "repo_path": "bots/lang_bot",
+      "entry": "bot.py",
+      "webapp": "webapp/index.html",
+      "status": "main",
+      "enabled": true,
+      "description": "Telegram-бот изучения языков программирования: 80 уроков, тесты, ИИ, проверка кода, новости, Premium за 50⭐, Liquid Glass WebApp"
+    },
+    {
+      "name": "geekhub_main_legacy",
+      "title": "GeekHub main (legacy)",
+      "kind": "bot",
+      "path": ".",
+      "entry": "main_legacy.py",
+      "status": "legacy",
+      "enabled": false,
+      "description": "Старый главный бот GeekHub — сохранён как есть, новый код его не ломает"
+    },
+    {
+      "name": "telegram_legacy",
+      "title": "Telegram bots (legacy)",
+      "kind": "bot",
+      "path": "bots/telegram",
+      "entry": "main.py",
+      "status": "legacy",
+      "enabled": false,
+      "description": "Старые телеграм-боты — архив, не запускаются реестром"
+    },
+    {
+      "name": "discord_legacy",
+      "title": "Discord bots (legacy)",
+      "kind": "bot",
+      "path": "bots/discord",
+      "entry": "ds_bot.py",
+      "status": "legacy",
+      "enabled": false,
+      "description": "Старые дискорд-боты — архив, не запускаются реестром"
+    }
+  ]
+}
