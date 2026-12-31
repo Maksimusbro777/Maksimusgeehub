@@ -1,0 +1,27 @@
+# Секреты
+keys.env
+keys.env.*
+*.bak
+*.bak_*
+*_backup.py
+*backup*.py
+.env
+
+# Временные файлы и кэш
+__pycache__/
+*.pyc
+tts_temp/
+*.mp3
+*.log
+
+# Локальные данные
+calendar.json
+phrases.json
+feeds.json
+data/
+_local_backups/
+*.db
+bots/lang_bot/*.log
+bots/lang_bot/watchdog*.log
+*_backup_*/
+bots/*_backup_*/
