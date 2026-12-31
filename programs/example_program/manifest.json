@@ -1,0 +1,9 @@
+{
+  "name": "example_program",
+  "title": "Пример программы",
+  "kind": "program",
+  "entry": "main.py",
+  "status": "extra",
+  "enabled": false,
+  "description": "Скопируй через python3 main.py new <имя> --kind program"
+}
