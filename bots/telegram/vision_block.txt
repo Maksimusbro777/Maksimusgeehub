@@ -1,0 +1,22 @@
+import base64
+
+@bot.message_handler(content_types=["photo"])
+def handle_photo(message):
+    if not is_owner(message.chat.id):
+        return
+    bot.send_chat_action(message.chat.id, "typing")
+    try:
+        file_id = message.photo[-1].file_id
+        file_info = bot.get_file(file_id)
+        downloaded = bot.download_file(file_info.file_path)
+        b64 = base64.b64encode(downloaded).decode()
+        state = user_state.get(message.chat.id, "chat")
+        if state == "waiting_for_bug":
+            prompt = "Это скриншот с ошибкой или кодом. Найди ошибку, объясни причину и предложи исправление."
+            user_state[message.chat.id] = "chat"
+        else:
+            prompt = "Опиши, что на изображении. Если это скриншот с ошибкой или кодом — определи ошибку и предложи исправление."
+        reply, model = get_vision_response(b64, prompt)
+        reply_safe(message, f"🖼 {reply}\n\n_Модель: {model}_")
+    except Exception as e:
+        reply_safe(message, f"⚠️ Ошибка обработки фото: {e}")
